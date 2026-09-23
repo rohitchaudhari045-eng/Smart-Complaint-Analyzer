@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI-Based Smart Complaint Analyzer
 
 Flask + SQLite + Scikit-Learn (Multinomial Naive Bayes) complaint intake,
@@ -70,3 +71,7 @@ priority) are trained in memory at startup from the seed dataset in `app.py`
 - Run behind a WSGI server (gunicorn/uwsgi) instead of `app.run(debug=True)`.
 - Consider migrating from SQLite to PostgreSQL/MySQL for concurrent write
   loads at scale.
+=======
+# Smart-Complaint-Analyzer
+AI-powered complaint management system using Flask, SQLite, TF-IDF and Multinomial Naive Bayes.
+>>>>>>> 289ba363cb84d13e1fb34f4a17442f951a498b76
