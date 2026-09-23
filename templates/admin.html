@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Console — Smart Complaint Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <span class="flash-icon"><i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='error' %}times-circle{% else %}info-circle{% endif %}"></i></span>
+    <span>{{ msg }}</span><button class="flash-close"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="dashboard-layout">
+
+  <!-- ===== ADMIN SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">SCA</div>
+      <div class="sidebar-brand-text">Admin Console<div class="sidebar-brand-sub">Enterprise Management</div></div>
+    </div>
+
+    {% if current_user %}
+    <div class="sidebar-user">
+      <div class="user-avatar-sm">{{ current_user.name[0].upper() }}</div>
+      <div class="user-info-sm">
+        <div class="user-name-sm">{{ current_user.name }}</div>
+        <div class="user-role-sm" style="color:var(--gold);">Administrator</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Dashboard</div>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item active">
+        <span class="nav-icon"><i class="fas fa-th-large"></i></span> Overview
+      </a>
+      <a href="{{ url_for('main.analytics') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-chart-pie"></i></span> Analytics
+      </a>
+      <a href="{{ url_for('main.reports') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-file-alt"></i></span> Reports
+      </a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item" onclick="switchAdminTab('complaints');return false;">
+        <span class="nav-icon"><i class="fas fa-list-alt"></i></span> Complaints
+        <span class="nav-badge">{{ stats.total }}</span>
+      </a>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item" onclick="switchAdminTab('users');return false;">
+        <span class="nav-icon"><i class="fas fa-users"></i></span> Users
+      </a>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item" onclick="switchAdminTab('logs');return false;">
+        <span class="nav-icon"><i class="fas fa-history"></i></span> Audit Logs
+      </a>
+
+      <div class="nav-section-label">Exports</div>
+      <a href="{{ url_for('main.export_system_pdf') }}" class="nav-item" target="_blank">
+        <span class="nav-icon"><i class="fas fa-file-pdf"></i></span> System PDF
+      </a>
+      <a href="{{ url_for('main.export_excel') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-file-excel"></i></span> Export Excel
+      </a>
+      <a href="{{ url_for('main.export_csv') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-file-csv"></i></span> Export CSV
+      </a>
+
+      <div class="nav-section-label">Account</div>
+      <a href="{{ url_for('main.profile') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-user-circle"></i></span> Profile
+      </a>
+      <a href="{{ url_for('main.logout') }}" class="nav-item" style="color:rgba(239,68,68,0.7);">
+        <span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span> Logout
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{{ url_for('main.index') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-home"></i></span> Back to Home
+      </a>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="sidebar-toggle btn-icon" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-left">
+          <div class="topbar-title">Admin Console</div>
+          <div class="topbar-breadcrumb">Home &rsaquo; Administration &rsaquo; Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle btn-icon"></button>
+        <div style="position:relative;">
+          <button class="btn-icon" onclick="document.getElementById('notifDropdown').classList.toggle('visible');fetchNotifications();" title="Notifications">
+            <i class="fas fa-bell"></i>
+            {% if unread_notifications_count > 0 %}<span class="notif-badge">{{ unread_notifications_count }}</span>{% endif %}
+          </button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header"><strong>Notifications</strong><button onclick="markNotifRead();" style="background:none;border:none;cursor:pointer;font-size:0.75rem;color:var(--gold);">Mark all read</button></div>
+            <div id="notifList"><div class="notif-empty">Loading…</div></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="{{ url_for('main.export_excel') }}" class="btn btn-ghost btn-sm"><i class="fas fa-file-excel"></i> Excel</a>
+          <a href="{{ url_for('main.export_system_pdf') }}" class="btn btn-dark btn-sm" target="_blank"><i class="fas fa-file-pdf"></i> Audit PDF</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr);">
+        <div class="kpi-card gold">
+          <div class="kpi-label">Total Complaints</div>
+          <div class="kpi-value">{{ stats.total }}</div>
+          <div class="kpi-footer"><i class="fas fa-arrow-up" style="color:#10B981;"></i> All time</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Open Cases</div>
+          <div class="kpi-value">{{ stats.open_cases }}</div>
+          <div class="kpi-footer"><i class="fas fa-spinner"></i> Active</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Resolved</div>
+          <div class="kpi-value">{{ stats.resolved }}</div>
+          <div class="kpi-footer"><i class="fas fa-check"></i> {{ stats.resolution_rate }}% rate</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">High Priority</div>
+          <div class="kpi-value">{{ stats.high_priority }}</div>
+          <div class="kpi-footer"><i class="fas fa-exclamation-triangle"></i> Critical</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Departments</div>
+          <div class="kpi-value">{{ stats.active_departments }}</div>
+          <div class="kpi-footer"><i class="fas fa-sitemap"></i> Active units</div>
+        </div>
+      </div>
+
+      <!-- Main Panel with Tabs -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="tabs" id="adminTabs" data-tabs-container>
+            <div class="tab-btn active" data-tab-target="complaints" id="tabComplaint"><i class="fas fa-list"></i> Complaints</div>
+            <div class="tab-btn" data-tab-target="users" id="tabUsers"><i class="fas fa-users"></i> Users</div>
+            <div class="tab-btn" data-tab-target="logs" id="tabLogs"><i class="fas fa-history"></i> Audit Logs</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="{{ url_for('main.export_csv', **filters) }}" class="btn btn-ghost btn-sm"><i class="fas fa-download"></i> CSV</a>
+            <a href="{{ url_for('main.export_excel', **filters) }}" class="btn btn-ghost btn-sm"><i class="fas fa-file-excel"></i> Excel</a>
+          </div>
+        </div>
+
+        <!-- TAB: COMPLAINTS -->
+        <div data-tab="complaints" class="tab-content active">
+          <!-- Filters -->
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg-2);">
+            <form method="get" action="{{ url_for('main.admin_dashboard') }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="input-group" style="flex:1;min-width:180px;">
+                <span class="input-icon"><i class="fas fa-search"></i></span>
+                <input type="text" name="search" class="form-control" placeholder="Search name, ticket, email…" value="{{ filters.search }}" style="height:38px;font-size:0.85rem;">
+              </div>
+              <select name="category" class="form-control" style="width:135px;height:38px;font-size:0.83rem;">
+                <option value="">All Categories</option>
+                {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+              </select>
+              <select name="priority" class="form-control" style="width:115px;height:38px;font-size:0.83rem;">
+                <option value="">All Priorities</option>
+                {% for p in ["High","Medium","Low"] %}<option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+              </select>
+              <select name="status" class="form-control" style="width:130px;height:38px;font-size:0.83rem;">
+                <option value="">All Statuses</option>
+                {% for s in status_options %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+              </select>
+              <select name="department" class="form-control" style="width:175px;height:38px;font-size:0.83rem;">
+                <option value="">All Departments</option>
+                {% for d in departments %}<option value="{{ d }}" {% if filters.department == d %}selected{% endif %}>{{ d[:30] }}</option>{% endfor %}
+              </select>
+              <input type="date" name="date_from" class="form-control" value="{{ filters.date_from }}" style="width:130px;height:38px;font-size:0.83rem;">
+              <input type="date" name="date_to" class="form-control" value="{{ filters.date_to }}" style="width:130px;height:38px;font-size:0.83rem;">
+              <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+              <a href="{{ url_for('main.admin_dashboard') }}" class="btn btn-ghost btn-sm"><i class="fas fa-times"></i></a>
+            </form>
+          </div>
+
+          <!-- Complaints Table -->
+          <div class="table-wrapper" style="border-radius:0;border:none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Student</th>
+                  <th>Complaint</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>AI Conf.</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in complaints %}
+                <tr class="searchable-row" id="row-{{ c.id }}">
+                  <td><code style="font-size:0.72rem;color:var(--gold);">{{ c.ticket_id }}</code></td>
+                  <td>
+                    <div style="font-size:0.82rem;font-weight:600;">{{ c.student_name }}</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted);">{{ c.roll_no or 'N/A' }}</div>
+                  </td>
+                  <td style="max-width:180px;">
+                    <div style="font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ c.complaint_text }}">{{ c.complaint_text[:55] }}…</div>
+                    {% if c.attachment_filename %}<span style="font-size:0.7rem;color:var(--gold);"><i class="fas fa-paperclip"></i> Attachment</span>{% endif %}
+                  </td>
+                  <td><span class="badge badge-muted" style="font-size:0.68rem;">{{ c.category }}</span></td>
+                  <td><span class="badge priority-{{ c.priority.lower() }}">{{ c.priority }}</span></td>
+                  <td style="font-size:0.75rem;max-width:140px;">{{ c.department[:24] }}{% if c.department|length > 24 %}…{% endif %}</td>
+                  <td><span class="badge status-{{ c.status.lower().replace(' ','-') }}">{{ c.status }}</span></td>
+                  <td style="font-size:0.8rem;color:var(--gold);">{{ c.confidence }}%</td>
+                  <td style="font-size:0.72rem;color:var(--text-muted);">{{ c.created_at[:10] }}</td>
+                  <td>
+                    <div style="display:flex;gap:5px;">
+                      <button class="btn btn-ghost btn-sm" onclick="openUpdateModal({{ c.id }}, '{{ c.ticket_id }}', '{{ c.status }}', '{{ c.department }}', '{{ c.priority }}')" title="Update"><i class="fas fa-edit"></i></button>
+                      <a href="{{ url_for('main.complaint_detail', ticket_id=c.ticket_id) }}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+                      <a href="{{ url_for('main.export_complaint_pdf', ticket_id=c.ticket_id) }}" class="btn btn-ghost btn-sm" title="PDF" target="_blank"><i class="fas fa-file-pdf"></i></a>
+                      <form method="post" action="{{ url_for('main.delete_complaint', complaint_id=c.id) }}" onsubmit="return confirm('Delete docket {{ c.ticket_id }}? This cannot be undone.');" style="display:inline;">
+                        <button type="submit" class="btn btn-ghost btn-sm" style="color:#EF4444;" title="Delete"><i class="fas fa-trash"></i></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted);">No complaints found matching your filters.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if complaints %}
+          <div class="panel-footer" style="font-size:0.82rem;color:var(--text-muted);">
+            Showing {{ complaints|length }} complaints
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- TAB: USERS -->
+        <div data-tab="users" class="tab-content">
+          <div class="table-wrapper" style="border-radius:0;border:none;">
+            <table class="data-table">
+              <thead>
+                <tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Role</th><th>Department</th><th>Joined</th></tr>
+              </thead>
+              <tbody>
+                {% for u in users %}
+                <tr>
+                  <td style="color:var(--text-muted);font-size:0.8rem;">{{ loop.index }}</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div style="width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--black);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;flex-shrink:0;">{{ u.name[0].upper() }}</div>
+                      <span style="font-size:0.85rem;font-weight:600;">{{ u.name }}</span>
+                    </div>
+                  </td>
+                  <td style="font-size:0.8rem;">{{ u.roll_no or '—' }}</td>
+                  <td style="font-size:0.8rem;color:var(--text-muted);">{{ u.email }}</td>
+                  <td><span class="badge {% if u.role == 'admin' %}badge-dark{% else %}badge-info{% endif %}">{{ u.role }}</span></td>
+                  <td style="font-size:0.78rem;color:var(--text-muted);">{{ u.department or '—' }}</td>
+                  <td style="font-size:0.78rem;color:var(--text-muted);">{{ u.created_at[:10] }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">No registered users yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: AUDIT LOGS -->
+        <div data-tab="logs" class="tab-content">
+          <div class="panel-body">
+            {% if activity_logs %}
+            <div class="timeline">
+              {% for log in activity_logs %}
+              <div class="timeline-item done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-time">{{ log.created_at }}</div>
+                <div class="timeline-title">{{ log.user_name }}</div>
+                <div class="timeline-desc">{{ log.action }}{% if log.target %} — <code style="font-size:0.78rem;color:var(--gold);">{{ log.target }}</code>{% endif %}</div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:40px;color:var(--text-muted);">No activity logs recorded yet.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ===== Update Complaint Modal ===== -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-edit" style="color:var(--gold);"></i> Update Complaint — <code id="modalTicketId" style="color:var(--gold);"></code></div>
+      <button class="modal-close" onclick="closeModal('updateModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="updateForm" method="post" action="">
+      <div class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Status</label>
+            <select name="status" id="modalStatus" class="form-control">
+              {% for s in status_options %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Priority Override</label>
+            <select name="priority" id="modalPriority" class="form-control">
+              {% for p in priority_options %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reassign Department</label>
+          <select name="department" id="modalDept" class="form-control">
+            {% for d in departments %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Officer</label>
+          <input type="text" name="assigned_officer" id="modalOfficer" class="form-control" placeholder="Officer name and designation">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Resolution Notes</label>
+          <textarea name="admin_notes" class="form-control" rows="3" placeholder="Describe action taken, resolution details…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('updateModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+function openUpdateModal(id, ticketId, status, dept, priority) {
+  document.getElementById('modalTicketId').textContent = ticketId;
+  document.getElementById('updateForm').action = '/admin/update/' + id;
+  document.getElementById('modalStatus').value = status;
+  document.getElementById('modalDept').value = dept;
+  document.getElementById('modalPriority').value = priority;
+  openModal('updateModal');
+}
+function switchAdminTab(tab) {
+  const btn = document.querySelector(`[data-tab-target="${tab}"]`);
+  if (btn) btn.click();
+}
+</script>
+</body>
+</html>

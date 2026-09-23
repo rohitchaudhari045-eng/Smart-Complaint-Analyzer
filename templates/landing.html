@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Complaint Analyzer — AI Powered Campus Grievance Redressal Platform</title>
+<meta name="description" content="AI-powered campus grievance redressal platform that classifies, prioritizes, and resolves student complaints faster than ever. Powered by Machine Learning.">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css">
+<style>
+.hero-grid{display:grid;grid-template-columns:1fr 0.85fr;gap:60px;align-items:center;}
+.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.ai-demo-split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;}.why-grid{grid-template-columns:1fr 1fr;}.ai-demo-split{grid-template-columns:1fr;}.footer-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.why-grid{grid-template-columns:1fr;}.hero-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ===== Flash Messages ===== -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <span class="flash-icon"><i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='error' %}times-circle{% else %}info-circle{% endif %}"></i></span>
+    <span>{{ msg }}</span>
+    <button class="flash-close" type="button"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ===== Navbar ===== -->
+<nav class="navbar" id="mainNavbar">
+  <div class="navbar-inner container">
+    <a href="{{ url_for('main.index') }}" class="navbar-brand">
+      <div class="navbar-logo">SCA</div>
+      <span class="navbar-brand-name">Smart Complaint<br><span style="color:var(--gold);font-size:0.8em;">Analyzer</span></span>
+    </a>
+    <div class="navbar-links">
+      <a href="#why">Why Choose</a>
+      <a href="#ai-engine">AI Engine</a>
+      <a href="#departments">Departments</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#testimonials">Reviews</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggleNav" title="Toggle theme"><i class="fas fa-moon"></i></button>
+      {% if current_user %}
+        <a href="{{ url_for('main.student_dashboard') }}" class="btn btn-ghost btn-sm">Dashboard</a>
+        <a href="{{ url_for('main.logout') }}" class="btn btn-dark btn-sm">Logout</a>
+      {% else %}
+        <a href="{{ url_for('main.login') }}" class="btn btn-ghost btn-sm">Login</a>
+        <a href="{{ url_for('main.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<!-- ===== SECTION 1: HERO ===== -->
+<section class="hero" id="home">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-gradient-orb hero-orb-1"></div>
+  <div class="hero-gradient-orb hero-orb-2"></div>
+  <div class="container" style="padding-top:100px;padding-bottom:80px;">
+    <div class="hero-grid">
+      <!-- Hero Text -->
+      <div class="hero-content" data-aos="fade-right">
+        <div class="hero-badge"><span></span>AI-Powered Platform &bull; 98.6% Accuracy</div>
+        <h1><span class="highlight">Smart Complaint</span><br>Analyzer</h1>
+        <p class="hero-subtitle">AI Powered Campus Grievance Redressal System for Faster, Smarter and Transparent Complaint Resolution — powered by Machine Learning.</p>
+        <div class="hero-buttons">
+          <a href="{{ url_for('main.student_dashboard') }}" class="btn btn-primary btn-lg"><i class="fas fa-paper-plane"></i> Submit Complaint</a>
+          <a href="{{ url_for('main.student_dashboard') }}#track" class="btn btn-outline btn-lg"><i class="fas fa-search"></i> Track Complaint</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-value" data-counter data-target="{{ stats.total or 247 }}">0</div>
+            <div class="hero-stat-label">Complaints Processed</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value" data-counter data-target="{{ stats.resolved or 189 }}">0</div>
+            <div class="hero-stat-label">Issues Resolved</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value" data-counter data-target="8">0</div>
+            <div class="hero-stat-label">Departments Covered</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value" data-counter data-target="{{ stats.resolution_rate or 76 }}">0</div>
+            <div class="hero-stat-label">Resolution Rate %</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Visual Card -->
+      <div data-aos="fade-left" data-aos-delay="100" style="position:relative;">
+        <div class="hero-main-card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:#EF4444;"></div>
+            <div style="width:10px;height:10px;border-radius:50%;background:#F59E0B;"></div>
+            <div style="width:10px;height:10px;border-radius:50%;background:#10B981;"></div>
+            <span style="margin-left:auto;" class="live-badge"><span class="dot"></span>AI Engine Active</span>
+          </div>
+          <div style="font-size:0.72rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">AI Triage Result</div>
+          <div style="font-size:0.88rem;color:rgba(255,255,255,0.7);margin-bottom:16px;padding:10px;background:rgba(255,255,255,0.04);border-radius:8px;font-style:italic;">"Hostel hot water supply broken for 5 days, students suffering…"</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div style="background:rgba(244,196,48,0.08);border:1px solid rgba(244,196,48,0.15);padding:12px;border-radius:10px;">
+              <div style="font-size:0.65rem;color:rgba(255,255,255,0.35);margin-bottom:4px;">CATEGORY</div>
+              <div style="color:var(--gold);font-weight:700;">Hostel</div>
+            </div>
+            <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.15);padding:12px;border-radius:10px;">
+              <div style="font-size:0.65rem;color:rgba(255,255,255,0.35);margin-bottom:4px;">PRIORITY</div>
+              <div style="color:#FCA5A5;font-weight:700;">High</div>
+            </div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.75rem;">
+              <span style="color:rgba(255,255,255,0.4);">AI Confidence</span>
+              <span style="color:var(--gold);font-weight:700;">94.8%</span>
+            </div>
+            <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:94.8%;background:linear-gradient(90deg,#F4C430,#D4A017);border-radius:4px;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);padding:3px 9px;border-radius:12px;font-size:0.7rem;color:rgba(255,255,255,0.5);">hot water</span>
+            <span style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);padding:3px 9px;border-radius:12px;font-size:0.7rem;color:rgba(255,255,255,0.5);">hostel</span>
+            <span style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);padding:3px 9px;border-radius:12px;font-size:0.7rem;color:rgba(255,255,255,0.5);">broken</span>
+            <span style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);padding:3px 9px;border-radius:12px;font-size:0.7rem;color:rgba(255,255,255,0.5);">supply</span>
+          </div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:8px;">
+            <div style="width:7px;height:7px;border-radius:50%;background:var(--gold);"></div>
+            <span style="font-size:0.75rem;color:rgba(255,255,255,0.45);">Routed → Hostel & Residence Office</span>
+          </div>
+        </div>
+        <!-- Floating accent cards -->
+        <div class="hero-card-float" style="top:-20px;right:-20px;padding:10px 14px;animation:float 3s ease-in-out infinite;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-bolt" style="color:var(--gold);font-size:0.9rem;"></i>
+            <div>
+              <div style="font-size:0.7rem;font-weight:700;color:var(--black);">Instant Triage</div>
+              <div style="font-size:0.62rem;color:#6B7280;">Response in &lt; 2 seconds</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-card-float" style="bottom:-16px;left:-16px;padding:10px 14px;animation:float 3s ease-in-out infinite;animation-delay:-1.5s;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-shield-alt" style="color:#10B981;font-size:0.9rem;"></i>
+            <div>
+              <div style="font-size:0.7rem;font-weight:700;color:var(--black);">Safety First</div>
+              <div style="font-size:0.62rem;color:#6B7280;">Auto-escalation active</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 2: WHY CHOOSE ===== -->
+<section class="section" id="why">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-star"></i> Why Choose Us</div>
+      <h2>Why <span class="text-gold">Smart Complaint Analyzer?</span></h2>
+      <p>Built for modern campuses that demand transparency, speed, and intelligence in student grievance management.</p>
+    </div>
+    <div class="why-grid">
+      {% set features = [
+        ("fas fa-brain","AI-Powered Classification","Automatically identifies complaint category, priority, and department with 95%+ accuracy using machine learning."),
+        ("fas fa-clock","Lightning Fast Resolution","SLA-driven routing cuts average complaint resolution time from weeks to under 72 hours."),
+        ("fas fa-shield-alt","Safety Override System","Urgent safety and harassment cases are automatically escalated to the safety cell within minutes."),
+        ("fas fa-chart-pie","Real-Time Analytics","Live dashboards and 6 interactive Chart.js visualizations give instant institutional visibility."),
+        ("fas fa-envelope","Instant Email Notifications","Students and administrators receive automatic branded email updates at every stage."),
+        ("fas fa-lock","Secure & Auditable","Complete audit trails, activity logs, and role-based access control protect student data."),
+      ] %}
+      {% for icon, title, desc in features %}
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 80 }}">
+        <div class="feature-icon"><i class="{{ icon }}"></i></div>
+        <h3>{{ title }}</h3>
+        <p>{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 3: AI ENGINE ===== -->
+<section class="section section-dark" id="ai-engine">
+  <div class="container">
+    <div class="ai-demo-split">
+      <div data-aos="fade-right">
+        <div class="section-label"><i class="fas fa-robot"></i> AI Engine</div>
+        <h2 style="color:#fff;margin-top:12px;">Intelligent Complaint<br><span style="color:var(--gold);">Classification</span></h2>
+        <p style="color:rgba(255,255,255,0.6);margin:16px 0 28px;line-height:1.7;">Our TF-IDF + Naive Bayes pipeline is trained on campus-specific grievance data across 8 categories. It classifies, prioritizes, and routes instantly — with full explainability.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for label, val in [("Classify Category",97),("Predict Priority",93),("Auto-Assign Department",99),("Safety Override",99),("Generate Confidence Score",95)] %}
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.8rem;">
+              <span style="color:rgba(255,255,255,0.7);">{{ label }}</span>
+              <span style="color:var(--gold);font-weight:700;">{{ val }}%</span>
+            </div>
+            <div style="height:5px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:{{ val }}%;background:linear-gradient(90deg,#F4C430,#D4A017);border-radius:4px;transition:width 1.5s ease;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div data-aos="fade-left" data-aos-delay="100">
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(244,196,48,0.12);border-radius:16px;padding:28px;">
+          <div style="color:var(--gold);font-weight:800;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:20px;"><i class="fas fa-tags"></i> 8 Complaint Categories</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            {% set cats = [("fas fa-graduation-cap","Academic","#3B82F6"),("fas fa-home","Hostel","#10B981"),("fas fa-building","Infrastructure","#F59E0B"),("fas fa-laptop","IT Support","#8B5CF6"),("fas fa-bus","Transport","#06B6D4"),("fas fa-file-alt","Administration","#EF4444"),("fas fa-book","Library","#14B8A6"),("fas fa-shield-alt","Safety","#EC4899")] %}
+            {% for icon, name, color in cats %}
+            <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px;transition:all 0.2s;" onmouseover="this.style.borderColor='{{ color }}4D'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+              <div style="width:32px;height:32px;border-radius:8px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;color:{{ color }};font-size:0.8rem;"><i class="{{ icon }}"></i></div>
+              <span style="color:rgba(255,255,255,0.75);font-size:0.82rem;font-weight:600;">{{ name }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <div style="margin-top:18px;padding:12px;background:rgba(244,196,48,0.07);border:1px solid rgba(244,196,48,0.12);border-radius:10px;font-size:0.78rem;color:rgba(255,255,255,0.55);">
+            <i class="fas fa-lightbulb" style="color:var(--gold);"></i> Try submitting any complaint — the AI instantly triages it in real-time.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 4: DEPARTMENTS ===== -->
+<section class="section section-alt" id="departments">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-sitemap"></i> Departments</div>
+      <h2>8 Campus Departments <span class="text-gold">Covered</span></h2>
+      <p>Every grievance is routed to the right department with SLA commitments and dedicated officers.</p>
+    </div>
+    <div class="departments-grid">
+      {% set depts = [
+        ("fas fa-graduation-cap","Academic Affairs","24-48 hour SLA"),
+        ("fas fa-home","Hostel & Residence","24 hour SLA"),
+        ("fas fa-building","Infrastructure","48 hour SLA"),
+        ("fas fa-laptop","IT Support","48 hour SLA"),
+        ("fas fa-bus","Transport","72 hour SLA"),
+        ("fas fa-file-alt","Administration","48 hour SLA"),
+        ("fas fa-book","Library","72 hour SLA"),
+        ("fas fa-shield-alt","Safety Cell","4 hour SLA"),
+      ] %}
+      {% for icon, name, sla in depts %}
+      <div class="dept-card" data-aos="zoom-in" data-aos-delay="{{ loop.index0 * 60 }}">
+        <div class="dept-icon"><i class="{{ icon }}"></i></div>
+        <h4>{{ name }}</h4>
+        <div class="sla-tag"><i class="fas fa-clock"></i> {{ sla }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 5: ANALYTICS PREVIEW ===== -->
+<section class="section" id="analytics-preview">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-chart-bar"></i> Analytics Preview</div>
+      <h2>Institutional Metrics <span class="text-gold">at a Glance</span></h2>
+      <p>Live performance data visible to administrators and campus governance teams.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
+      {% set metrics = [
+        ("fas fa-file-alt","Total Complaints",stats.total or 247,"gold"),
+        ("fas fa-spinner","Open Cases",stats.open_cases or 58,"blue"),
+        ("fas fa-check-circle","Resolved",stats.resolved or 189,"green"),
+        ("fas fa-exclamation-triangle","High Priority",stats.high_priority or 23,"red"),
+        ("fas fa-sitemap","Active Depts",stats.active_departments or 8,"purple"),
+        ("fas fa-percent","Resolution Rate","{}%".format(stats.resolution_rate or 76.5),"amber"),
+      ] %}
+      {% for icon, label, value, color in metrics %}
+      <div class="kpi-card {{ color }}" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 60 }}">
+        <div class="kpi-label">{{ label }}</div>
+        <div class="kpi-value" data-counter data-target="{% if value.__class__.__name__ == 'str' %}{{ value.replace('%','') }}{% else %}{{ value }}{% endif %}">{{ value }}</div>
+        <div class="kpi-icon"><i class="{{ icon }}"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 6: HOW IT WORKS ===== -->
+<section class="section section-dark" id="how-it-works">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-list-ol"></i> Process</div>
+      <h2 style="color:#fff;">How It <span style="color:var(--gold);">Works</span></h2>
+      <p style="color:rgba(255,255,255,0.55);">Four simple steps from complaint submission to resolution.</p>
+    </div>
+    <div class="steps-grid">
+      {% set steps = [
+        ("1","Submit Complaint","Student submits grievance through the portal with optional file attachments."),
+        ("2","AI Triage","Machine Learning classifies category, predicts priority, and assigns department automatically."),
+        ("3","Department Review","Responsible department officer reviews docket, updates status, and resolves the issue."),
+        ("4","Resolved & Notified","Student receives email notification and real-time dashboard updates at every stage."),
+      ] %}
+      {% for num, title, desc in steps %}
+      <div class="step-card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+        <div class="step-num">{{ num }}</div>
+        <h3 style="color:#fff;">{{ title }}</h3>
+        <p style="color:rgba(255,255,255,0.5);">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 7: STATISTICS ===== -->
+<section class="section" style="background:var(--bg-2);">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-trophy"></i> Our Impact</div>
+      <h2>Proven <span class="text-gold">Success</span> Statistics</h2>
+    </div>
+    <div style="background:linear-gradient(135deg,#111111,#1A1A2E);border-radius:20px;padding:48px;border:1px solid rgba(244,196,48,0.15);">
+      <div class="stats-grid">
+        {% set stats_items = [
+          ("2,400+","Student Complaints Processed"),
+          ("94.8%","Average AI Classification Accuracy"),
+          ("76.5%","Institutional Resolution Rate"),
+          ("4 Hours","Avg. Safety Case Response Time"),
+          ("3 Days","Average Resolution Time"),
+          ("8","Academic Departments Covered"),
+        ] %}
+        {% for value, label in stats_items %}
+        <div class="stat-block" data-aos="zoom-in" data-aos-delay="{{ loop.index0 * 80 }}">
+          <div class="stat-value" data-counter data-target="{{ value.replace('+','').replace('%','').replace(' Hours','').replace(' Days','').replace(',','') }}">{{ value }}</div>
+          <div class="stat-label">{{ label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 8: TESTIMONIALS ===== -->
+<section class="section" id="testimonials">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-quote-left"></i> Testimonials</div>
+      <h2>What <span class="text-gold">Students & Staff</span> Say</h2>
+    </div>
+    <div class="testimonials-grid">
+      {% set testimonials = [
+        ("RS","Rohit Sharma","B.Tech CSE, Final Year","The AI classified my hostel complaint in seconds and the department responded within a day. Incredible platform!","★★★★★"),
+        ("PM","Prof. Maya Iyer","Dean of Student Affairs","This platform reduced our administrative burden by 40%. The analytics dashboard gives us complete institutional visibility.","★★★★★"),
+        ("AK","Ananya Kapoor","M.Tech AI, Second Year","The real-time tracking and email notifications made me feel heard. My infrastructure complaint was resolved in 48 hours.","★★★★★"),
+        ("VS","Vikram Suresh","IT Systems Head","Deploying this was the best decision for our campus governance. The safety override feature is critical and works flawlessly.","★★★★★"),
+        ("NK","Neha Kulkarni","B.Sc Electronics, Third Year","I was amazed at how quickly the system routed my library complaint to the right officer. Modern, clean, and effective.","★★★★★"),
+        ("AV","Dr. Arjun Vaidya","Chief Warden, Boys Hostel","The hostel department dashboard lets me track every open complaint in real-time. Resolution rates improved by 35% since launch.","★★★★★"),
+      ] %}
+      {% for init, name, role, text, stars in testimonials %}
+      <div class="testimonial-card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 70 }}">
+        <div class="testimonial-stars">{{ stars }}</div>
+        <div class="testimonial-text">"{{ text }}"</div>
+        <div class="testimonial-author">
+          <div class="author-avatar">{{ init[0] }}</div>
+          <div>
+            <div class="author-name">{{ name }}</div>
+            <div class="author-role">{{ role }}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 9: FAQ ===== -->
+<section class="section section-alt" id="faq">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-question-circle"></i> FAQ</div>
+      <h2>Frequently Asked <span class="text-gold">Questions</span></h2>
+    </div>
+    <div class="faq-list" data-aos="fade-up">
+      {% set faqs = [
+        ("How does the AI classify complaints?","Our Scikit-Learn TF-IDF and Multinomial Naive Bayes pipeline is trained on campus-specific grievance data across 8 categories. It analyzes the text, detects key terms, and predicts category, priority, and department — all in under 2 seconds."),
+        ("Do I need to create an account to submit a complaint?","No. You can submit a complaint as a guest using just your name and email address. However, creating a student account gives you a full dashboard, complaint history, real-time notifications, and profile management."),
+        ("How quickly will my complaint be reviewed?","Safety-related complaints are escalated within 4 hours. High-priority cases receive a response within 24 hours. Standard complaints follow a 48-72 hour SLA depending on department."),
+        ("Can I track the status of my complaint?","Yes. Every complaint generates a unique Ticket ID. You can track real-time status updates from your dashboard or via the Track Complaint tool without logging in."),
+        ("What happens if my complaint is about safety or harassment?","Safety and harassment complaints trigger our automatic Priority Override system. The case is immediately escalated to the Campus Security & Safety Cell and flagged as Critical Priority requiring same-day resolution."),
+        ("Can I attach documents or screenshots to my complaint?","Yes. The complaint submission form supports file attachments including PDF, Word documents, images (JPG, PNG), and plain text files up to 16 MB."),
+        ("Is my information kept confidential?","Absolutely. Student data is stored securely with role-based access control. Only assigned department officers and administrators can view complaint details. All activity is fully audit-logged."),
+        ("How do I download a PDF of my complaint?","From the complaint detail view, click the Download PDF button. Administrators can also download department-level and institution-wide audit PDFs and Excel reports."),
+      ] %}
+      {% for q, a in faqs %}
+      <div class="faq-item">
+        <div class="faq-question">
+          <span>{{ q }}</span>
+          <div class="faq-icon"><i class="fas fa-plus"></i></div>
+        </div>
+        <div class="faq-answer"><div class="faq-answer-inner">{{ a }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 10: CONTACT ===== -->
+<section class="section" id="contact">
+  <div class="container">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-label"><i class="fas fa-envelope"></i> Contact</div>
+      <h2>Get In <span class="text-gold">Touch</span></h2>
+      <p>For queries about the platform, institutional onboarding, or technical support.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;" data-aos="fade-up">
+      <div>
+        <div style="display:flex;flex-direction:column;gap:24px;">
+          {% for icon, title, val in [("fas fa-envelope","Email","grievance@campus.edu"),("fas fa-phone","Phone","+1 (555) 019-2834"),("fas fa-map-marker-alt","Campus","Academic Block, Student Affairs Wing")] %}
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div style="width:48px;height:48px;border-radius:12px;background:var(--gold-light);color:#92400E;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">
+              <i class="{{ icon }}"></i>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:0.9rem;">{{ title }}</div>
+              <div style="font-size:0.85rem;color:var(--text-muted);">{{ val }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="contact-form">
+        <form action="{{ url_for('main.contact') }}" method="post">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" name="name" class="form-control" placeholder="Your name" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" name="email" class="form-control" placeholder="your@email.edu" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <input type="text" name="subject" class="form-control" placeholder="How can we help?">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea name="message" class="form-control" rows="4" placeholder="Describe your query or issue..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-full">
+            <i class="fas fa-paper-plane"></i> Send Message
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 11: FOOTER ===== -->
+<footer class="footer" id="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;color:var(--black);">SCA</div>
+            <span style="color:#fff;font-weight:800;font-size:1rem;font-family:var(--font-display);">Smart Complaint Analyzer</span>
+          </div>
+        </div>
+        <p class="footer-tagline">AI-Powered Campus Grievance Redressal Platform. Faster. Smarter. Transparent.</p>
+        <div class="footer-socials">
+          {% for icon in ["twitter","linkedin-in","github","envelope"] %}
+          <a href="#" class="footer-social-btn"><i class="fab fa-{{ icon if icon != 'envelope' else 'fas fa-' + icon }}" class="{% if icon == 'envelope' %}fas{% else %}fab{% endif %} fa-{{ icon }}"></i></a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="footer-col">
+        <h5>Platform</h5>
+        <ul>
+          <li><a href="{{ url_for('main.student_dashboard') }}">Submit Complaint</a></li>
+          <li><a href="{{ url_for('main.student_dashboard') }}">Track Status</a></li>
+          <li><a href="{{ url_for('main.login') }}">Student Login</a></li>
+          <li><a href="{{ url_for('main.register') }}">Register</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Resources</h5>
+        <ul>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#ai-engine">AI Engine</a></li>
+          <li><a href="#departments">Departments</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Administration</h5>
+        <ul>
+          <li><a href="{{ url_for('main.admin_dashboard') }}">Admin Console</a></li>
+          <li><a href="{{ url_for('main.analytics') }}">Analytics</a></li>
+          <li><a href="{{ url_for('main.reports') }}">Reports</a></li>
+          <li><a href="#contact">Contact Support</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; {{ current_year }} Smart Complaint Analyzer. AI-Powered Campus Governance Platform.</span>
+      <div style="display:flex;align-items:center;gap:16px;">
+        <a href="#" style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Privacy Policy</a>
+        <a href="#" style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Terms of Service</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+<script>AOS.init({duration:700,once:true,easing:'ease-out-quart',offset:60});</script>
+</body>
+</html>

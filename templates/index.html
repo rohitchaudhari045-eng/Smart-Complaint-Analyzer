@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Portal &mdash; AI Campus Grievance Redressal SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- Topbar Navigation -->
+<header class="careerco-nav">
+  <div class="careerco-nav-inner">
+    <a href="{{ url_for('main.index') }}" class="brand-badge">
+      <div class="brand-icon">CA</div>
+      <div class="brand-title-wrap">
+        <span class="brand-name">Complaint Analyzer</span>
+        <span class="brand-tag">Student Grievance Desk</span>
+      </div>
+    </a>
+
+    <nav class="nav-links">
+      <a href="{{ url_for('main.index') }}" class="nav-link">Home</a>
+      <a href="{{ url_for('main.student_dashboard') }}" class="nav-link active">Student Portal</a>
+      
+      {% if current_user and current_user.role == 'admin' %}
+        <a href="{{ url_for('main.admin_dashboard') }}" class="nav-link">Admin Console</a>
+        <a href="{{ url_for('main.analytics') }}" class="nav-link">Analytics</a>
+      {% endif %}
+
+      <!-- Theme Switcher -->
+      <button type="button" class="theme-toggle-btn" title="Toggle Light / Dark Mode">🌙</button>
+
+      {% if current_user %}
+        <a href="{{ url_for('main.profile') }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 7px 14px;">
+          👤 {{ current_user.name }}
+        </a>
+        <a href="{{ url_for('main.logout') }}" class="nav-link" style="font-size: 13px;">Sign Out</a>
+      {% else %}
+        <a href="{{ url_for('main.login') }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 7px 14px;">Sign In</a>
+        <a href="{{ url_for('main.register') }}" class="btn-careerco-primary" style="font-size: 13px; padding: 7px 14px;">Register</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 60px;">
+
+  <!-- Student Portal Hero Banner -->
+  <section class="careerco-card" style="margin-bottom: 24px; background: linear-gradient(135deg, var(--bg-card) 0%, var(--primary-light) 100%); border-color: rgba(34, 197, 94, 0.3);">
+    <div style="max-width: 740px;">
+      <span class="brand-tag" style="color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Student Grievance Redressal Desk</span>
+      <h1 style="font-family: var(--font-display); font-size: 30px; margin: 6px 0 10px; color: var(--text-main); letter-spacing: -0.01em;">
+        Your voice matters. Redressal powered by AI.
+      </h1>
+      <p style="margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.6;">
+        Submit campus complaints in plain language. Our machine learning system instantly detects urgency, classifies the department, evaluates safety risk, and assigns a tracking docket.
+      </p>
+    </div>
+  </section>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="margin-bottom: 24px;">
+        {% for category, message in messages %}
+          <div style="background: var(--primary-light); border: 1px solid var(--primary); padding: 12px 18px; border-radius: 10px; color: var(--text-main); font-size: 14px; font-weight: 500; margin-bottom: 8px;">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Recently Filed Ticket Stub (Confirmation Banner) -->
+  {% if ticket %}
+  <section class="careerco-card" style="margin-bottom: 28px; border-left: 6px solid var(--primary); background: var(--bg-card); box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <span style="font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em;">Grievance Successfully Registered &amp; Dispatched</span>
+        <h2 style="font-family: var(--font-mono); font-size: 26px; color: var(--text-main); margin: 4px 0 6px;">
+          {{ ticket.ticket_id }}
+        </h2>
+        <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">
+          Your ticket is registered in the institutional queue. Keep this docket number to track real-time resolution.
+        </p>
+        <div style="margin-top: 14px; display: flex; gap: 10px;">
+          <a href="{{ url_for('main.complaint_detail', ticket_id=ticket.ticket_id) }}" class="btn-careerco-primary" style="font-size: 13px; padding: 8px 16px;">
+            Inspect Full Docket &rarr;
+          </a>
+          <a href="{{ url_for('main.export_complaint_pdf', ticket_id=ticket.ticket_id) }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 8px 16px;">
+            📥 Download PDF Receipt
+          </a>
+        </div>
+      </div>
+
+      <!-- Key AI Insights Grid -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--bg-main); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color); min-width: 280px;">
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Category</span>
+          <div style="font-weight: 600; color: var(--text-main);">{{ ticket.category }}</div>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Priority</span>
+          <div><span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.priority }}</span></div>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Assigned Dept</span>
+          <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">{{ ticket.department }}</div>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">AI Confidence</span>
+          <div style="font-weight: 600; color: var(--primary);">{{ ticket.confidence }}%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Tracked Complaint Stub -->
+  {% if tracked %}
+  <section class="careerco-card" style="margin-bottom: 28px; border-left: 6px solid #38BDF8; background: var(--bg-card); box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <span style="font-size: 12px; font-weight: 700; color: #0284C7; text-transform: uppercase; letter-spacing: 0.06em;">Docket Status Record</span>
+        <h2 style="font-family: var(--font-mono); font-size: 26px; color: var(--text-main); margin: 4px 0 6px;">
+          {{ tracked['ticket_id'] }} &mdash; <span style="color: var(--primary);">{{ tracked['status'] }}</span>
+        </h2>
+        <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">
+          Complainant: <strong>{{ tracked['student_name'] }}</strong> &middot; Last updated: {{ tracked['updated_at'] }}
+        </p>
+        <div style="margin-top: 14px; display: flex; gap: 10px;">
+          <a href="{{ url_for('main.complaint_detail', ticket_id=tracked['ticket_id']) }}" class="btn-careerco-primary" style="font-size: 13px; padding: 8px 16px;">
+            Inspect Full Docket &rarr;
+          </a>
+          <a href="{{ url_for('main.export_complaint_pdf', ticket_id=tracked['ticket_id']) }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 8px 16px;">
+            📥 Download PDF Receipt
+          </a>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--bg-main); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color); min-width: 280px;">
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Category</span>
+          <div style="font-weight: 600; color: var(--text-main);">{{ tracked['category'] }}</div>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Priority</span>
+          <div><span class="badge badge-{{ tracked['priority']|lower }}">{{ tracked['priority'] }}</span></div>
+        </div>
+        <div style="grid-column: span 2;">
+          <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Handling Department</span>
+          <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">{{ tracked['department'] }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Main Filing & Tracking Workspace -->
+  <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start;">
+    
+    <!-- Left Column: File Grievance Form + Live AI Triage Assistant -->
+    <div class="careerco-card">
+      <div style="margin-bottom: 20px;">
+        <h2 style="font-size: 22px; font-family: var(--font-display); color: var(--text-main); margin: 0 0 6px;">File a Grievance</h2>
+        <p style="font-size: 14px; color: var(--text-muted); margin: 0;">Submit the details of the problem. You will receive an instant AI classification preview as you type.</p>
+      </div>
+
+      <form action="{{ url_for('main.submit_complaint') }}" method="POST" enctype="multipart/form-data">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">Full Name *</label>
+            <input type="text" name="student_name" value="{{ user_info['name'] if user_info else '' }}" placeholder="e.g. Aditi Sharma" required class="auth-input" style="background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);">
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">Roll / Student ID</label>
+            <input type="text" name="roll_no" value="{{ user_info['roll_no'] if user_info and user_info['roll_no'] else '' }}" placeholder="e.g. 22CS1042" class="auth-input" style="background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">Official College Email</label>
+          <input type="email" name="email" value="{{ user_info['email'] if user_info else '' }}" placeholder="student@college.edu" class="auth-input" style="background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="font-size: 13px; font-weight: 600; color: var(--text-main); margin: 0;">Describe the Grievance in Detail *</label>
+            <span style="font-size: 11px; color: var(--primary); font-weight: 600;">⚡ Live NLP Triage Active</span>
+          </div>
+          <textarea id="complaintTextarea" name="complaint_text" rows="6" placeholder="Provide full context: location, classroom/hostel room number, duration of the issue, and what needs immediate repair..." required class="auth-input" style="height: auto; padding: 14px; font-size: 14px; line-height: 1.5; background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);"></textarea>
+        </div>
+
+        <!-- Live As-You-Type AI Feedback Widget -->
+        <div id="liveTriageWidget" style="background: var(--bg-main); border: 1px dashed var(--primary); border-radius: 12px; padding: 16px; margin-bottom: 20px; transition: opacity 0.3s; opacity: 0.7;">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 10px;">
+            <span>🤖 AI Pre-Triage Assistant (Live Analysis)</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 12.5px;">
+            <div>
+              <span style="color: var(--text-muted); display: block;">Predicted Category:</span>
+              <strong data-triage="category" style="color: var(--text-main);">Type to analyze...</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); display: block;">Assigned Priority:</span>
+              <span data-triage="priority" class="badge-pill" style="background: var(--border-color); color: var(--text-main); font-weight: 600; padding: 2px 8px; border-radius: 6px;">Standard</span>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); display: block;">Sentiment Tone:</span>
+              <strong data-triage="sentiment" style="color: var(--text-main);">Analyzing...</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); display: block;">Risk Index Score:</span>
+              <strong data-triage="risk" style="color: var(--primary);">--</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); display: block;">Target Department:</span>
+              <strong data-triage="department" style="color: var(--text-main);">Campus Admin</strong>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); display: block;">Expected SLA:</span>
+              <strong data-triage="sla" style="color: var(--primary);">48 Hours</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attachment Upload Field -->
+        <div style="margin-bottom: 22px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">
+            Optional Attachment (Photo proof, notice, or document)
+          </label>
+          <input type="file" name="attachment" accept="image/*,.pdf,.doc,.docx" style="font-size: 13px; color: var(--text-muted);">
+          <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Supported: PNG, JPG, WEBP, PDF up to 16MB.</div>
+        </div>
+
+        <button type="submit" class="btn-careerco-primary" style="width: 100%; justify-content: center; padding: 13px; font-size: 15px;">
+          Submit Grievance to Administration &rarr;
+        </button>
+      </form>
+    </div>
+
+    <!-- Right Column: Track Docket & Campus Information -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <!-- Track Complaint Card -->
+      <div class="careerco-card" id="track">
+        <h3 style="font-size: 18px; margin: 0 0 6px; color: var(--text-main);">Track Existing Docket</h3>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 16px;">
+          Enter your unique tracking ticket ID to monitor real-time investigation progress.
+        </p>
+
+        <form action="{{ url_for('main.track_complaint') }}" method="POST">
+          <div style="margin-bottom: 12px;">
+            <input type="text" name="ticket_id" placeholder="CMP-20260904-XXXXXX" required class="auth-input" style="font-family: var(--font-mono); text-transform: uppercase; background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);">
+          </div>
+          <button type="submit" class="btn-careerco-secondary" style="width: 100%; justify-content: center; padding: 10px;">
+            Check Ticket Status &rarr;
+          </button>
+        </form>
+      </div>
+
+      <!-- Redressal Standards Card -->
+      <div class="careerco-card">
+        <h3 style="font-size: 17px; margin: 0 0 10px; color: var(--text-main);">SLA Redressal Charter</h3>
+        <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.8;">
+          <li><strong style="color: #EF4444;">High / Urgent:</strong> Initial inspection within 12 hours.</li>
+          <li><strong style="color: #F59E0B;">Medium / Standard:</strong> Resolution dispatched within 48 hours.</li>
+          <li><strong style="color: #10B981;">Low / Routine:</strong> Processed within 3 to 5 academic days.</li>
+          <li>Tamper-evident ReportLab PDF receipts issued for every verified complaint.</li>
+        </ul>
+      </div>
+
+      <!-- Campus Emergency Notice -->
+      <div class="careerco-card" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.3);">
+        <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #DC2626; font-size: 13px; margin-bottom: 6px;">
+          <span>🚨 Immediate Physical Safety Concerns</span>
+        </div>
+        <p style="margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.5;">
+          For active electrical hazards, fires, or medical emergencies, call the campus 24/7 emergency control room at <strong>+91 11 2345 6789</strong> immediately.
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+
+</main>
+
+<!-- Footer -->
+<footer style="background: var(--bg-card); border-top: 1px solid var(--border-color); padding: 24px; text-align: center; font-size: 13px; color: var(--text-muted);">
+  Smart Complaint Analyzer &mdash; Campus Grievance Redressal &amp; Analytics Platform.
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+  // Initialize the debounced as-you-type live triage engine
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.initLiveAITriage) {
+      window.initLiveAITriage('complaintTextarea', 'liveTriageWidget');
+    }
+  });
+</script>
+</body>
+</html>

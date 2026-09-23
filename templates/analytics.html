@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics Dashboard — Smart Complaint Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='analytics.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-container">{% for cat, msg in messages %}<div class="flash-msg {{ cat }}"><span class="flash-icon"><i class="fas fa-info-circle"></i></span><span>{{ msg }}</span><button class="flash-close"><i class="fas fa-times"></i></button></div>{% endfor %}</div>{% endif %}{% endwith %}
+
+<div class="dashboard-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">SCA</div>
+      <div class="sidebar-brand-text">Analytics<div class="sidebar-brand-sub">Intelligence Hub</div></div>
+    </div>
+    {% if current_user %}
+    <div class="sidebar-user">
+      <div class="user-avatar-sm">{{ current_user.name[0].upper() }}</div>
+      <div class="user-info-sm"><div class="user-name-sm">{{ current_user.name }}</div><div class="user-role-sm" style="color:var(--gold);">Administrator</div></div>
+    </div>
+    {% endif %}
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item"><span class="nav-icon"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="{{ url_for('main.analytics') }}" class="nav-item active"><span class="nav-icon"><i class="fas fa-chart-pie"></i></span> Analytics</a>
+      <a href="{{ url_for('main.reports') }}" class="nav-item"><span class="nav-icon"><i class="fas fa-file-alt"></i></span> Reports</a>
+      <a href="{{ url_for('main.export_system_pdf') }}" class="nav-item" target="_blank"><span class="nav-icon"><i class="fas fa-file-pdf"></i></span> Audit PDF</a>
+      <a href="{{ url_for('main.export_excel') }}" class="nav-item"><span class="nav-icon"><i class="fas fa-file-excel"></i></span> Excel Export</a>
+      <a href="{{ url_for('main.logout') }}" class="nav-item" style="color:rgba(239,68,68,0.7);"><span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span> Logout</a>
+    </nav>
+    <div class="sidebar-footer"><a href="{{ url_for('main.index') }}" class="nav-item"><span class="nav-icon"><i class="fas fa-home"></i></span> Home</a></div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="sidebar-toggle btn-icon" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-left"><div class="topbar-title">Analytics Dashboard</div><div class="topbar-breadcrumb">Admin &rsaquo; Analytics</div></div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle btn-icon"></button>
+        <div class="period-pills">
+          <span class="period-pill active" data-range="all" onclick="setPeriod(this,'all')">All Time</span>
+          <span class="period-pill" data-range="90d" onclick="setPeriod(this,'90d')">90 Days</span>
+          <span class="period-pill" data-range="30d" onclick="setPeriod(this,'30d')">30 Days</span>
+          <span class="period-pill" data-range="7d" onclick="setPeriod(this,'7d')">7 Days</span>
+        </div>
+        <select id="deptFilter" class="form-control" style="width:180px;height:38px;font-size:0.83rem;" onchange="loadCharts()">
+          <option value="">All Departments</option>
+          {% for d in departments %}<option value="{{ d }}">{{ d[:30] }}</option>{% endfor %}
+        </select>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- KPI Row -->
+      <div class="kpi-grid" style="margin-bottom:24px;">
+        <div class="kpi-card gold"><div class="kpi-label">Total Complaints</div><div class="kpi-value">{{ stats.total }}</div></div>
+        <div class="kpi-card green"><div class="kpi-label">Resolved</div><div class="kpi-value">{{ stats.resolved }}</div><div class="kpi-footer">{{ stats.resolution_rate }}% rate</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Open Cases</div><div class="kpi-value">{{ stats.open_cases }}</div></div>
+        <div class="kpi-card red"><div class="kpi-label">High Priority</div><div class="kpi-value">{{ stats.high_priority }}</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Departments</div><div class="kpi-value">{{ stats.active_departments }}</div></div>
+      </div>
+
+      <!-- Charts Grid Row 1 -->
+      <div class="chart-grid" style="margin-bottom:22px;">
+        <!-- Chart 1: Categories Pie -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-gold"></span>Complaint Categories</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Distribution by type</span>
+          </div>
+          <div class="chart-body" style="display:flex;align-items:center;justify-content:center;">
+            <canvas id="catChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Department Bar -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-blue"></span>Department Volume</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Cases per department</span>
+          </div>
+          <div class="chart-body"><canvas id="deptChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Charts Grid Row 2 -->
+      <div class="chart-grid" style="margin-bottom:22px;">
+        <!-- Chart 3: Monthly Trends -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-green"></span>Monthly Trends</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Filed vs Resolved</span>
+          </div>
+          <div class="chart-body"><canvas id="trendChart"></canvas></div>
+        </div>
+
+        <!-- Chart 4: Resolution Rate -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-amber"></span>Status Distribution</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Resolution overview</span>
+          </div>
+          <div class="chart-body" style="display:flex;align-items:center;justify-content:center;">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid Row 3 -->
+      <div class="chart-grid" style="margin-bottom:24px;">
+        <!-- Chart 5: Priority Distribution -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-red"></span>Priority Distribution</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Case severity breakdown</span>
+          </div>
+          <div class="chart-body" style="display:flex;align-items:center;justify-content:center;">
+            <canvas id="priorityChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 6: Department Performance -->
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div class="chart-panel-title"><span class="dot dot-purple"></span>Department Performance</div>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Resolution rate %</span>
+          </div>
+          <div class="chart-body"><canvas id="perfChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Department Leaderboard -->
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><i class="fas fa-trophy" style="color:var(--gold);"></i> Department SLA Leaderboard</div></div>
+        <div class="panel-body" style="padding:0;">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Department</th>
+                <th>Total</th>
+                <th>Resolved</th>
+                <th>Pending</th>
+                <th>In Progress</th>
+                <th>Resolution Rate</th>
+                <th>SLA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in leaderboard %}
+              <tr>
+                <td>
+                  {% if loop.index == 1 %}<span style="color:var(--gold);font-weight:800;">🥇 1</span>
+                  {% elif loop.index == 2 %}<span style="color:#9CA3AF;font-weight:700;">🥈 2</span>
+                  {% elif loop.index == 3 %}<span style="color:#B45309;font-weight:700;">🥉 3</span>
+                  {% else %}<span style="color:var(--text-muted);">{{ loop.index }}</span>{% endif %}
+                </td>
+                <td>
+                  <div style="font-weight:600;font-size:0.85rem;">{{ d.department[:30] }}{% if d.department|length > 30 %}…{% endif %}</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">{{ d.head[:28] }}{% if d.head|length > 28 %}…{% endif %}</div>
+                </td>
+                <td style="font-weight:700;">{{ d.total }}</td>
+                <td style="color:#10B981;font-weight:600;">{{ d.resolved }}</td>
+                <td style="color:#F59E0B;">{{ d.pending }}</td>
+                <td style="color:#3B82F6;">{{ d.in_progress }}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="rate-bar-wrap"><div class="rate-bar"><div class="rate-fill" style="width:{{ d.resolution_rate }}%"></div></div></div>
+                    <span style="font-weight:700;font-size:0.85rem;{% if d.resolution_rate >= 80 %}color:#10B981;{% elif d.resolution_rate >= 50 %}color:#F59E0B;{% else %}color:#EF4444;{% endif %}">{{ d.resolution_rate }}%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-muted">{{ d.sla_hours }}h SLA</span></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No department data available yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+// Chart.js Global Config
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#6B7280';
+
+const GOLD = '#F4C430';
+const DARK = '#111111';
+const CHART_COLORS = ['#F4C430','#3B82F6','#10B981','#EF4444','#8B5CF6','#F59E0B','#06B6D4','#EC4899'];
+
+let charts = {};
+let currentPeriod = 'all';
+
+function getChartDefaults() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    gridColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+    textColor: isDark ? '#9CA3AF' : '#6B7280',
+    cardBg: isDark ? '#151B26' : '#fff',
+  };
+}
+
+async function loadCharts() {
+  const dept = document.getElementById('deptFilter').value;
+  const res = await fetch(`/api/analytics-data?date_range=${currentPeriod}&department=${encodeURIComponent(dept)}`);
+  const data = await res.json();
+  renderAllCharts(data);
+}
+
+function renderAllCharts(data) {
+  const def = getChartDefaults();
+
+  destroyChart('catChart');
+  destroyChart('deptChart');
+  destroyChart('trendChart');
+  destroyChart('statusChart');
+  destroyChart('priorityChart');
+  destroyChart('perfChart');
+
+  // 1. Category Doughnut
+  charts.cat = new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: data.categories.labels,
+      datasets: [{ data: data.categories.values, backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: def.cardBg }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 12, font: { size: 11 } } } },
+      cutout: '60%',
+    }
+  });
+
+  // 2. Department Bar
+  charts.dept = new Chart(document.getElementById('deptChart'), {
+    type: 'bar',
+    data: {
+      labels: data.departments.labels,
+      datasets: [{ label: 'Complaints', data: data.departments.values, backgroundColor: 'rgba(244,196,48,0.75)', borderColor: GOLD, borderWidth: 1.5, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: def.gridColor }, beginAtZero: true } }
+    }
+  });
+
+  // 3. Monthly Trend Line
+  charts.trend = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: data.monthly_trends.labels,
+      datasets: [
+        { label: 'Filed', data: data.monthly_trends.filed, borderColor: GOLD, backgroundColor: 'rgba(244,196,48,0.1)', borderWidth: 2.5, tension: 0.4, fill: true, pointBackgroundColor: GOLD, pointRadius: 4 },
+        { label: 'Resolved', data: data.monthly_trends.resolved, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.08)', borderWidth: 2.5, tension: 0.4, fill: true, pointBackgroundColor: '#10B981', pointRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: def.gridColor }, beginAtZero: true } }
+    }
+  });
+
+  // 4. Status Doughnut
+  const statusColors = { Pending: '#F59E0B', 'In Progress': '#3B82F6', Resolved: '#10B981', Rejected: '#EF4444' };
+  charts.status = new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: data.status.labels,
+      datasets: [{ data: data.status.values, backgroundColor: data.status.labels.map(l => statusColors[l] || '#6B7280'), borderWidth: 2, borderColor: def.cardBg }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 12, font: { size: 11 } } } },
+      cutout: '55%',
+    }
+  });
+
+  // 5. Priority Doughnut
+  const prioColors = { High: '#EF4444', Medium: '#F59E0B', Low: '#10B981' };
+  charts.priority = new Chart(document.getElementById('priorityChart'), {
+    type: 'pie',
+    data: {
+      labels: data.priorities.labels,
+      datasets: [{ data: data.priorities.values, backgroundColor: data.priorities.labels.map(l => prioColors[l] || '#6B7280'), borderWidth: 2, borderColor: def.cardBg }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 12, font: { size: 11 } } } }
+    }
+  });
+
+  // 6. Department Performance Horizontal Bar
+  charts.perf = new Chart(document.getElementById('perfChart'), {
+    type: 'bar',
+    data: {
+      labels: data.department_performance.labels,
+      datasets: [{
+        label: 'Resolution Rate (%)',
+        data: data.department_performance.rates,
+        backgroundColor: data.department_performance.rates.map(v => v >= 80 ? '#10B981' : v >= 50 ? '#F59E0B' : '#EF4444'),
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: def.gridColor }, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+    }
+  });
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function setPeriod(el, range) {
+  document.querySelectorAll('.period-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  currentPeriod = range;
+  loadCharts();
+}
+
+// Theme change re-render
+const observer = new MutationObserver(() => loadCharts());
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+document.addEventListener('DOMContentLoaded', loadCharts);
+</script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard — Smart Complaint Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <span class="flash-icon"><i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='error' %}times-circle{% else %}info-circle{% endif %}"></i></span>
+    <span>{{ msg }}</span><button class="flash-close"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="dashboard-layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">SCA</div>
+      <div class="sidebar-brand-text">Smart Complaint<div class="sidebar-brand-sub">Analyzer Platform</div></div>
+    </div>
+
+    {% if current_user %}
+    <div class="sidebar-user">
+      <div class="user-avatar-sm">
+        {% if current_user.avatar %}
+        <img src="{{ current_user.avatar }}" alt="Avatar">
+        {% else %}
+        {{ current_user.name[0].upper() }}
+        {% endif %}
+      </div>
+      <div class="user-info-sm">
+        <div class="user-name-sm">{{ current_user.name }}</div>
+        <div class="user-role-sm">{{ current_user.roll_no or 'Student' }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main Menu</div>
+      <a href="{{ url_for('main.student_dashboard') }}" class="nav-item active">
+        <span class="nav-icon"><i class="fas fa-th-large"></i></span> Dashboard
+      </a>
+      <a href="#" class="nav-item" onclick="openModal('submitModal');return false;">
+        <span class="nav-icon"><i class="fas fa-paper-plane"></i></span> Submit Complaint
+      </a>
+      <a href="#complaints" class="nav-item" onclick="switchTab('complaints');return false;">
+        <span class="nav-icon"><i class="fas fa-list-alt"></i></span> My Complaints
+        {% if stats.total > 0 %}<span class="nav-badge">{{ stats.total }}</span>{% endif %}
+      </a>
+      <a href="#" class="nav-item" onclick="openModal('trackModal2');return false;">
+        <span class="nav-icon"><i class="fas fa-search"></i></span> Track Complaint
+      </a>
+
+      <div class="nav-section-label" style="margin-top:8px;">Features</div>
+      <a href="#" class="nav-item notif-btn" id="notifBtn">
+        <span class="nav-icon"><i class="fas fa-bell"></i></span> Notifications
+        {% if unread_notifications_count > 0 %}<span class="nav-badge red">{{ unread_notifications_count }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('main.profile') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-user-circle"></i></span> Profile
+      </a>
+
+      <div class="nav-section-label" style="margin-top:8px;">Account</div>
+      {% if current_user and current_user.role == 'admin' %}
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-cog"></i></span> Admin Console
+      </a>
+      {% endif %}
+      {% if current_user %}
+      <a href="{{ url_for('main.logout') }}" class="nav-item" style="color:rgba(239,68,68,0.7);">
+        <span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span> Logout
+      </a>
+      {% else %}
+      <a href="{{ url_for('main.login') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-sign-in-alt"></i></span> Login
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{{ url_for('main.index') }}" class="nav-item">
+        <span class="nav-icon"><i class="fas fa-home"></i></span> Back to Home
+      </a>
+    </div>
+  </aside>
+
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="sidebar-toggle btn-icon" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-left">
+          <div class="topbar-title">Student Dashboard</div>
+          <div class="topbar-breadcrumb">Home &rsaquo; Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle btn-icon" title="Toggle theme"></button>
+        <div style="position:relative;">
+          <button class="btn-icon notif-btn" id="notifBtnTop" title="Notifications" onclick="document.getElementById('notifDropdown').classList.toggle('visible');fetchNotifications();">
+            <i class="fas fa-bell"></i>
+            {% if unread_notifications_count > 0 %}<span class="notif-badge">{{ unread_notifications_count }}</span>{% endif %}
+          </button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header"><strong><i class="fas fa-bell"></i> Notifications</strong><button onclick="markNotifRead();document.querySelectorAll('.notif-badge').forEach(b=>b.style.display='none');" style="background:none;border:none;cursor:pointer;font-size:0.75rem;color:var(--gold);">Mark all read</button></div>
+            <div id="notifList"><div class="notif-empty">Loading…</div></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('submitModal')"><i class="fas fa-plus"></i> New Complaint</button>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="page-body">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card gold">
+          <div class="kpi-label">Total Complaints</div>
+          <div class="kpi-value">{{ stats.total }}</div>
+          <div class="kpi-footer"><i class="fas fa-file-alt"></i> All grievances filed</div>
+          <div class="kpi-icon" style="color:var(--gold);"><i class="fas fa-file-alt"></i></div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Pending</div>
+          <div class="kpi-value">{{ stats.pending }}</div>
+          <div class="kpi-footer"><i class="fas fa-clock"></i> Awaiting review</div>
+          <div class="kpi-icon" style="color:#F59E0B;"><i class="fas fa-hourglass-half"></i></div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">In Progress</div>
+          <div class="kpi-value">{{ stats.in_progress }}</div>
+          <div class="kpi-footer"><i class="fas fa-spinner"></i> Being processed</div>
+          <div class="kpi-icon" style="color:#3B82F6;"><i class="fas fa-spinner"></i></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Resolved</div>
+          <div class="kpi-value">{{ stats.resolved }}</div>
+          <div class="kpi-footer"><i class="fas fa-check-circle"></i> Successfully closed</div>
+          <div class="kpi-icon" style="color:#10B981;"><i class="fas fa-check-circle"></i></div>
+        </div>
+      </div>
+
+      <!-- Welcome Banner or AI Ticket Result -->
+      {% if ticket %}
+      <div style="background:linear-gradient(135deg,#0B0E14,#1A1A2E);border:1px solid rgba(244,196,48,0.2);border-radius:16px;padding:24px;margin-bottom:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="width:40px;height:40px;border-radius:10px;background:rgba(16,185,129,0.15);display:flex;align-items:center;justify-content:center;"><i class="fas fa-check-circle" style="color:#10B981;font-size:1.1rem;"></i></div>
+          <div>
+            <div style="color:#fff;font-weight:700;">Complaint Registered Successfully!</div>
+            <div style="font-size:0.8rem;color:rgba(255,255,255,0.5);">AI triage complete — your ticket has been routed.</div>
+          </div>
+          <div style="margin-left:auto;"><span class="badge badge-dark">{{ ticket.ticket_id }}</span></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px;">
+          {% for label, val, color in [
+            ("Category", ticket.category, "var(--gold)"),
+            ("Priority", ticket.priority, "#EF4444" if ticket.priority=="High" else "#F59E0B" if ticket.priority=="Medium" else "#10B981"),
+            ("AI Confidence", "{}%".format(ticket.confidence), "var(--gold)"),
+            ("Est. Resolution", ticket.estimated_resolution, "rgba(255,255,255,0.7)"),
+          ] %}
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px;">
+            <div style="font-size:0.65rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">{{ label }}</div>
+            <div style="font-weight:700;color:{{ color }};">{{ val }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="font-size:0.8rem;color:rgba(255,255,255,0.5);">{{ ticket.explanation }}</div>
+        {% if ticket.safety_override %}
+        <div style="margin-top:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px;font-size:0.8rem;color:#FCA5A5;">
+          <i class="fas fa-exclamation-triangle"></i> <strong>Safety Override Activated.</strong> Case escalated immediately to Campus Security & Safety Cell.
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Tabs -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="tabs" data-tabs-container>
+            <div class="tab-btn active" id="tab-overview" data-tab-target="overview">
+              <i class="fas fa-th-large"></i> Overview
+            </div>
+            <div class="tab-btn" id="tab-complaints" data-tab-target="complaints">
+              <i class="fas fa-list"></i> My Complaints
+              {% if complaints %}<span class="badge badge-gold" style="margin-left:4px;">{{ complaints|length }}</span>{% endif %}
+            </div>
+            <div class="tab-btn" id="tab-submit" data-tab-target="submit">
+              <i class="fas fa-paper-plane"></i> Submit Complaint
+            </div>
+            <div class="tab-btn" id="tab-track" data-tab-target="track">
+              <i class="fas fa-search"></i> Track Ticket
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="clientSearch" data-search-target=".searchable-row" class="form-control" placeholder="Search complaints…" style="width:200px;height:36px;font-size:0.82rem;">
+          </div>
+        </div>
+
+        <!-- TAB: OVERVIEW -->
+        <div data-tab="overview" class="tab-content active">
+          <div class="panel-body">
+            {% if not current_user %}
+            <div style="text-align:center;padding:40px 20px;">
+              <i class="fas fa-user-lock" style="font-size:3rem;color:var(--gold);margin-bottom:16px;display:block;"></i>
+              <h3>Sign in to View Your Complaints</h3>
+              <p style="color:var(--text-muted);margin:10px 0 24px;">Create a free account to track and manage all your campus grievances.</p>
+              <div style="display:flex;gap:12px;justify-content:center;">
+                <a href="{{ url_for('main.login') }}" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Login</a>
+                <a href="{{ url_for('main.register') }}" class="btn btn-outline"><i class="fas fa-user-plus"></i> Register</a>
+              </div>
+            </div>
+            {% elif not complaints %}
+            <div style="text-align:center;padding:48px 20px;">
+              <i class="fas fa-inbox" style="font-size:3rem;color:var(--text-light);margin-bottom:14px;display:block;"></i>
+              <h3>No Complaints Submitted Yet</h3>
+              <p style="color:var(--text-muted);margin:10px 0 24px;">File your first campus grievance and our AI will triage it instantly.</p>
+              <button class="btn btn-primary" onclick="openModal('submitModal')"><i class="fas fa-paper-plane"></i> Submit First Complaint</button>
+            </div>
+            {% else %}
+            <!-- Recent Complaints Preview -->
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Category</th>
+                    <th>Department</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Date Filed</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in complaints[:5] %}
+                  <tr class="searchable-row">
+                    <td><code style="font-size:0.78rem;color:var(--gold);">{{ c.ticket_id }}</code></td>
+                    <td>{{ c.category }}</td>
+                    <td style="font-size:0.8rem;">{{ c.department[:25] }}{% if c.department|length > 25 %}…{% endif %}</td>
+                    <td><span class="badge priority-{{ c.priority.lower() }}">{{ c.priority }}</span></td>
+                    <td><span class="badge status-{{ c.status.lower().replace(' ','-') }}">{{ c.status }}</span></td>
+                    <td style="font-size:0.78rem;color:var(--text-muted);">{{ c.created_at[:10] }}</td>
+                    <td><a href="{{ url_for('main.complaint_detail', ticket_id=c.ticket_id) }}" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></a></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if complaints|length > 5 %}
+            <div class="panel-footer" style="text-align:center;">
+              <button class="btn btn-ghost btn-sm" data-tab-target="complaints" onclick="document.querySelector('[data-tab-target=complaints]').click()">View All {{ complaints|length }} Complaints</button>
+            </div>
+            {% endif %}
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- TAB: MY COMPLAINTS -->
+        <div data-tab="complaints" class="tab-content" id="complaints">
+          <div class="panel-body" style="padding:0;">
+            {% if complaints %}
+            <div class="table-wrapper" style="border-radius:0;border:none;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Complaint</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>AI Conf.</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in complaints %}
+                  <tr class="searchable-row">
+                    <td><code style="font-size:0.75rem;color:var(--gold);">{{ c.ticket_id }}</code></td>
+                    <td style="max-width:200px;">
+                      <div style="font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ c.complaint_text }}">{{ c.complaint_text[:60] }}…</div>
+                    </td>
+                    <td><span class="badge badge-muted">{{ c.category }}</span></td>
+                    <td><span class="badge priority-{{ c.priority.lower() }}">{{ c.priority }}</span></td>
+                    <td><span class="badge status-{{ c.status.lower().replace(' ','-') }}">{{ c.status }}</span></td>
+                    <td style="font-size:0.8rem;color:var(--gold);">{{ c.confidence }}%</td>
+                    <td style="font-size:0.78rem;color:var(--text-muted);">{{ c.created_at[:10] }}</td>
+                    <td>
+                      <div style="display:flex;gap:6px;">
+                        <a href="{{ url_for('main.complaint_detail', ticket_id=c.ticket_id) }}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+                        <a href="{{ url_for('main.export_complaint_pdf', ticket_id=c.ticket_id) }}" class="btn btn-ghost btn-sm" title="PDF"><i class="fas fa-file-pdf"></i></a>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:48px;color:var(--text-muted);">
+              <i class="fas fa-inbox" style="font-size:2.5rem;margin-bottom:12px;display:block;"></i>
+              No complaints filed yet.
+              <div style="margin-top:14px;"><button class="btn btn-primary btn-sm" onclick="openModal('submitModal')"><i class="fas fa-plus"></i> Submit First Complaint</button></div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- TAB: SUBMIT COMPLAINT -->
+        <div data-tab="submit" class="tab-content">
+          <div class="panel-body">
+            <form method="post" action="{{ url_for('main.submit_complaint') }}" enctype="multipart/form-data">
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Full Name <span style="color:#EF4444">*</span></label>
+                  <input type="text" name="student_name" class="form-control" placeholder="Your full name" value="{{ current_user.name if current_user else '' }}" required>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Roll Number</label>
+                  <input type="text" name="roll_no" class="form-control" placeholder="CS2024-089" value="{{ current_user.roll_no if current_user else '' }}">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Email Address</label>
+                  <input type="email" name="email" class="form-control" placeholder="student@campus.edu" value="{{ current_user.email if current_user else '' }}">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Complaint Description <span style="color:#EF4444">*</span> <small style="color:var(--text-muted);font-weight:400;">(AI will classify automatically as you type)</small></label>
+                <textarea name="complaint_text" id="complaint_text" class="form-control" rows="5" placeholder="Describe your grievance in detail. The AI will classify the category, priority, and responsible department automatically…" required></textarea>
+              </div>
+              <!-- Live AI Panel -->
+              <div id="aiResultPanel" style="display:none;margin-bottom:16px;"></div>
+              <div class="form-group">
+                <label class="form-label">Attach Supporting Document (optional)</label>
+                <div class="dropzone" id="dropzone">
+                  <div class="dropzone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                  <div class="dropzone-text" id="dzText">Drop file here or <strong style="color:var(--gold);">click to browse</strong></div>
+                  <div class="dropzone-hint">PDF, DOCX, JPG, PNG, TXT — Max 16 MB</div>
+                </div>
+                <input type="file" name="attachment" id="attachment" style="display:none;" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt">
+              </div>
+              <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-paper-plane"></i> Submit Complaint</button>
+                <button type="reset" class="btn btn-ghost btn-lg"><i class="fas fa-times"></i> Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB: TRACK -->
+        <div data-tab="track" class="tab-content" id="track">
+          <div class="panel-body">
+            <div style="max-width:500px;margin:20px auto;text-align:center;">
+              <i class="fas fa-search" style="font-size:2.5rem;color:var(--gold);margin-bottom:16px;display:block;"></i>
+              <h3 style="margin-bottom:8px;">Track Your Complaint</h3>
+              <p style="color:var(--text-muted);margin-bottom:24px;">Enter your Ticket ID to view real-time status and updates.</p>
+              <form action="{{ url_for('main.track_complaint') }}" method="post">
+                <div style="display:flex;gap:10px;">
+                  <div class="input-group" style="flex:1;">
+                    <span class="input-icon"><i class="fas fa-ticket-alt"></i></span>
+                    <input type="text" name="ticket_id" class="form-control" placeholder="CMP-20260905-AB1234" style="text-transform:uppercase;" {% if tracked %}value="{{ tracked.ticket_id }}"{% endif %} required>
+                  </div>
+                  <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i></button>
+                </div>
+              </form>
+              {% if tracked %}
+              <div style="margin-top:24px;text-align:left;background:var(--bg-2);border:1px solid var(--border);border-radius:14px;padding:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                  <code style="color:var(--gold);font-size:0.85rem;">{{ tracked.ticket_id }}</code>
+                  <span class="badge status-{{ tracked.status.lower().replace(' ','-') }}">{{ tracked.status }}</span>
+                </div>
+                <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">{{ tracked.complaint_text[:120] }}…</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.82rem;">
+                  <div><strong>Category:</strong> {{ tracked.category }}</div>
+                  <div><strong>Priority:</strong> {{ tracked.priority }}</div>
+                  <div><strong>Department:</strong> {{ tracked.department[:22] }}…</div>
+                  <div><strong>Filed:</strong> {{ tracked.created_at[:10] }}</div>
+                </div>
+                <!-- Status Progress -->
+                <div style="margin-top:16px;">
+                  {% set statuses = ['Pending', 'In Progress', 'Resolved'] %}
+                  {% set cur_idx = 0 if tracked.status == 'Pending' else 1 if tracked.status == 'In Progress' else 2 %}
+                  <div class="status-track">
+                    {% for s in statuses %}
+                    <div class="status-step {% if loop.index0 < cur_idx %}done{% elif loop.index0 == cur_idx %}current{% endif %}">
+                      <div class="status-dot">{% if loop.index0 < cur_idx %}<i class="fas fa-check" style="font-size:0.6rem;"></i>{% else %}{{ loop.index }}{% endif %}</div>
+                      <div class="status-step-label">{{ s }}</div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                <div style="margin-top:14px;">
+                  <a href="{{ url_for('main.complaint_detail', ticket_id=tracked.ticket_id) }}" class="btn btn-primary btn-sm w-full"><i class="fas fa-eye"></i> View Full Docket</a>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /page-body -->
+  </main>
+</div>
+
+<!-- ===== Submit Modal ===== -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-paper-plane" style="color:var(--gold);"></i> Submit New Complaint</div>
+      <button class="modal-close" onclick="closeModal('submitModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <form method="post" action="{{ url_for('main.submit_complaint') }}" enctype="multipart/form-data">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="student_name" class="form-control" placeholder="Your name" value="{{ current_user.name if current_user else '' }}" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Roll Number</label>
+            <input type="text" name="roll_no" class="form-control" placeholder="CS2024-089" value="{{ current_user.roll_no if current_user else '' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-control" placeholder="student@campus.edu" value="{{ current_user.email if current_user else '' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Complaint Description * <small style="color:var(--text-muted);">(AI classifies in real-time)</small></label>
+          <textarea name="complaint_text" id="complaint_text_modal" class="form-control" rows="5" placeholder="Describe your grievance in detail…" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Attachment (optional)</label>
+          <input type="file" name="attachment" class="form-control" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('submitModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Submit Complaint</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Track Modal 2 ===== -->
+<div class="modal-overlay" id="trackModal2">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-search" style="color:var(--gold);"></i> Track Complaint</div>
+      <button class="modal-close" onclick="closeModal('trackModal2')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <form action="{{ url_for('main.track_complaint') }}" method="post">
+        <div class="form-group">
+          <label class="form-label">Enter Ticket ID</label>
+          <div class="input-group">
+            <span class="input-icon"><i class="fas fa-ticket-alt"></i></span>
+            <input type="text" name="ticket_id" class="form-control" placeholder="CMP-20260905-AB1234" style="text-transform:uppercase;" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full"><i class="fas fa-search"></i> Search Docket</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden data for JS -->
+{% if ticket %}
+<script id="aiTicketData" type="application/json">{{ ticket | tojson }}</script>
+{% endif %}
+{% if tracked %}
+<script id="trackedData" type="application/json">{{ tracked | tojson(default=str) }}</script>
+{% endif %}
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+// Switch tab programmatically from sidebar
+function switchTab(tabName) {
+  const btn = document.querySelector(`[data-tab-target="${tabName}"]`);
+  if (btn) btn.click();
+}
+// Auto-open submit tab if there's a tab param
+const urlHash = window.location.hash;
+if (urlHash === '#track') {
+  document.querySelector('[data-tab-target="track"]').click();
+} else if (urlHash === '#complaints') {
+  document.querySelector('[data-tab-target="complaints"]').click();
+}
+</script>
+</body>
+</html>

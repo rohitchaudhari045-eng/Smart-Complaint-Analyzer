@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login &mdash; Smart Complaint Analyzer</title>
+<meta name="description" content="Sign in to the Smart Complaint Analyzer student or admin portal for campus grievance redressal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <span class="flash-icon"><i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='error' %}times-circle{% else %}info-circle{% endif %}"></i></span>
+    <span>{{ msg }}</span>
+    <button class="flash-close" type="button"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="auth-layout">
+
+  <!-- ===== LEFT: Animated Visual Panel ===== -->
+  <div class="auth-visual">
+    <canvas class="auth-visual-canvas" id="authCanvas"></canvas>
+
+    <!-- Floating geometry ambient shapes -->
+    <div class="geo-shape" style="top:10%;left:-40px;width:220px;height:220px;"></div>
+    <div class="geo-shape square" style="bottom:15%;right:-30px;width:140px;height:140px;"></div>
+    <div class="geo-shape triangle" style="top:52%;left:6%;width:80px;height:80px;"></div>
+
+    <div class="auth-visual-content">
+      <!-- Full Brand Logo Header -->
+      <div class="auth-visual-brand-pill">
+        <span class="brand-pill-icon"><i class="fas fa-shield-halved"></i></span>
+        <span class="brand-pill-text">Smart Complaint Analyzer</span>
+      </div>
+
+      <h1 class="auth-visual-title">
+        Campus <span class="gold-gradient">Grievance</span><br>Redressal Platform
+      </h1>
+      <p class="auth-visual-subtitle">
+        AI-powered triage, automated category routing, and transparent resolution tracking for modern educational institutions.
+      </p>
+
+      <div class="auth-visual-features">
+        <div class="feature-chip">
+          <i class="fas fa-robot chip-icon"></i>
+          <span>AI Triage Engine</span>
+        </div>
+        <div class="feature-chip">
+          <i class="fas fa-shield-alt chip-icon"></i>
+          <span>Secure &amp; Auditable</span>
+        </div>
+        <div class="feature-chip">
+          <i class="fas fa-chart-line chip-icon"></i>
+          <span>Live SLA Analytics</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Metric Mini-cards -->
+    <div class="auth-mini-card card-top">
+      <div class="auth-mini-card-icon"><i class="fas fa-check-double"></i></div>
+      <div class="auth-mini-card-text">
+        <div class="auth-mini-card-value">Resolved Dockets</div>
+        <div class="auth-mini-card-label">{{ (stats.resolved if stats else 189) }} Complaints Closed</div>
+      </div>
+    </div>
+    
+    <div class="auth-mini-card card-bottom">
+      <div class="auth-mini-card-icon emerald-bg"><i class="fas fa-bolt"></i></div>
+      <div class="auth-mini-card-text">
+        <div class="auth-mini-card-value">94.8% Accuracy</div>
+        <div class="auth-mini-card-label">Naive Bayes Classification</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT: Auth Form Panel ===== -->
+  <div class="auth-right">
+    <div class="auth-card">
+      
+      <!-- Brand Logo Header -->
+      <div class="auth-card-header">
+        <a href="{{ url_for('main.index') }}" class="auth-brand-logo-container" title="Smart Complaint Analyzer Home">
+          <div class="auth-brand-icon-box">
+            <i class="fas fa-scale-balanced"></i>
+          </div>
+          <div class="auth-brand-text-wrap">
+            <span class="auth-brand-title">Smart Complaint Analyzer</span>
+            <span class="auth-brand-subtitle">&bull; Campus Grievance Desk</span>
+          </div>
+        </a>
+        <h2 id="authHeading">Student Login</h2>
+        <p>Sign in to lodge grievances, view SLA timelines, and track resolution.</p>
+      </div>
+
+      <!-- Role Selector Tabs -->
+      <div class="role-tabs">
+        <div class="role-tab active" data-role="student">
+          <i class="fas fa-user-graduate"></i> <span>Student</span>
+        </div>
+        <div class="role-tab" data-role="admin">
+          <i class="fas fa-user-shield"></i> <span>Admin</span>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form class="auth-form" method="post" action="{{ url_for('main.login') }}">
+        <input type="hidden" name="role_pref" id="role_pref" value="student">
+
+        <div class="form-group">
+          <label class="form-label" for="email">University Email</label>
+          <div class="input-group">
+            <span class="input-icon"><i class="fas fa-envelope"></i></span>
+            <input type="email" id="email" name="email" class="form-control" placeholder="student@campus.edu" required autocomplete="email" autofocus>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label class="form-label" for="password" style="margin-bottom: 0;">Password</label>
+            <a href="{{ url_for('main.forgot_password') }}" class="auth-link-sm">Forgot password?</a>
+          </div>
+          <div class="password-wrap input-group">
+            <span class="input-icon"><i class="fas fa-lock"></i></span>
+            <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+            <span class="eye-toggle input-append" data-target="password" title="Toggle Password Visibility">
+              <i class="fas fa-eye"></i>
+            </span>
+          </div>
+        </div>
+
+        <div class="auth-row" style="margin-top: 4px; margin-bottom: 22px;">
+          <label class="auth-check">
+            <input type="checkbox" name="remember" id="rememberCheck">
+            <label for="rememberCheck">Keep me signed in on this browser</label>
+          </label>
+        </div>
+
+        <button type="submit" class="auth-submit">
+          <span>Sign In to Portal</span>
+          <i class="fas fa-arrow-right btn-arrow"></i>
+        </button>
+
+        <div class="auth-divider"><span>New to Grievance Desk?</span></div>
+
+        <a href="{{ url_for('main.register') }}" class="btn-secondary-auth">
+          <i class="fas fa-user-plus"></i>
+          <span>Create Student Account</span>
+        </a>
+      </form>
+
+      <div class="auth-footer">
+        <a href="{{ url_for('main.index') }}" class="back-home-link">
+          <i class="fas fa-arrow-left"></i> <span>Return to Main Website</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" style="position:fixed;bottom:20px;right:20px;z-index:999;" title="Toggle theme"></button>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

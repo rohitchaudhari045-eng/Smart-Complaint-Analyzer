@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — Smart Complaint Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <span class="flash-icon"><i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='error' %}times-circle{% else %}info-circle{% endif %}"></i></span>
+    <span>{{ msg }}</span>
+    <button class="flash-close"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="auth-layout">
+
+  <div class="auth-visual">
+    <canvas class="auth-visual-canvas" id="authCanvas"></canvas>
+    <div class="geo-shape" style="top:10%;left:-50px;width:200px;height:200px;"></div>
+    <div class="geo-shape square" style="bottom:20%;right:-30px;width:130px;height:130px;"></div>
+
+    <div class="auth-visual-content">
+      <div class="auth-visual-logo">SCA</div>
+      <h1 class="auth-visual-title">Join the<br><span class="gold">Smarter</span><br>Campus</h1>
+      <p class="auth-visual-subtitle">Register as a student to file, track, and manage campus grievances with AI precision.</p>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:28px;align-items:center;">
+        {% for icon, label in [("fas fa-paper-plane","Submit Grievances Instantly"),("fas fa-search","Track Real-Time Status"),("fas fa-bell","Get Email Notifications")] %}
+        <div style="display:flex;align-items:center;gap:10px;background:rgba(244,196,48,0.08);border:1px solid rgba(244,196,48,0.15);border-radius:10px;padding:8px 14px;width:fit-content;">
+          <i class="{{ icon }}" style="color:var(--gold);width:14px;"></i>
+          <span style="font-size:0.82rem;color:rgba(255,255,255,0.7);">{{ label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="auth-mini-card" style="position:absolute;top:20%;right:-10px;animation:float 4s ease-in-out infinite;">
+      <div class="auth-mini-card-icon"><i class="fas fa-user-graduate"></i></div>
+      <div class="auth-mini-card-text">
+        <div class="auth-mini-card-value">Free Account</div>
+        <div class="auth-mini-card-label">Full dashboard access</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-card-logo">SCA</div>
+        <h2>Create Account</h2>
+        <p>Register your student account to access the portal</p>
+      </div>
+
+      <form class="auth-form" method="post" action="{{ url_for('main.register') }}">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label">Full Name <span style="color:#EF4444;">*</span></label>
+            <div class="input-group">
+              <span class="input-icon"><i class="fas fa-user"></i></span>
+              <input type="text" name="name" class="form-control" placeholder="Rohit Sharma" required autocomplete="name">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number</label>
+            <div class="input-group">
+              <span class="input-icon"><i class="fas fa-id-badge"></i></span>
+              <input type="text" name="roll_no" class="form-control" placeholder="CS2024-089">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Institutional Email <span style="color:#EF4444;">*</span></label>
+          <div class="input-group">
+            <span class="input-icon"><i class="fas fa-envelope"></i></span>
+            <input type="email" name="email" class="form-control" placeholder="you@campus.edu" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Department / Program</label>
+          <div class="input-group">
+            <span class="input-icon"><i class="fas fa-graduation-cap"></i></span>
+            <input type="text" name="department" class="form-control" placeholder="Computer Science & Engineering">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password <span style="color:#EF4444;">*</span></label>
+          <div class="password-wrap input-group">
+            <span class="input-icon"><i class="fas fa-lock"></i></span>
+            <input type="password" id="password" name="password" class="form-control" placeholder="Min. 6 characters" required autocomplete="new-password">
+            <span class="eye-toggle input-append" data-target="password"><i class="fas fa-eye"></i></span>
+          </div>
+          <div class="password-strength">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm Password <span style="color:#EF4444;">*</span></label>
+          <div class="password-wrap input-group">
+            <span class="input-icon"><i class="fas fa-lock"></i></span>
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Re-enter password" required autocomplete="new-password">
+            <span class="eye-toggle input-append" data-target="confirm_password"><i class="fas fa-eye"></i></span>
+          </div>
+        </div>
+
+        <div class="auth-row" style="margin-bottom:18px;">
+          <label class="auth-check">
+            <input type="checkbox" required>
+            <label>I agree to the <a href="#" class="auth-link">Terms of Service</a></label>
+          </label>
+        </div>
+
+        <button type="submit" class="auth-submit">
+          <i class="fas fa-user-plus"></i> Create Account
+        </button>
+
+        <div class="auth-divider"><span>Already registered?</span></div>
+
+        <a href="{{ url_for('main.login') }}" class="btn btn-outline w-full" style="text-align:center;justify-content:center;">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </a>
+      </form>
+
+      <div class="auth-footer">
+        <a href="{{ url_for('main.index') }}" style="color:var(--gold);"><i class="fas fa-arrow-left"></i> Back to Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" style="position:fixed;bottom:20px;right:20px;z-index:999;"></button>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

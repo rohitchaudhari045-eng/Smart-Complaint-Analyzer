@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Hub &mdash; Careerco Grievance Redressal SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="careerco-nav">
+  <div class="careerco-nav-inner">
+    <a href="{{ url_for('main.index') }}" class="brand-badge">
+      <div class="brand-icon">CA</div>
+      <div class="brand-title-wrap">
+        <span class="brand-name">Complaint Analyzer</span>
+        <span class="brand-tag">Central Portal Gateway</span>
+      </div>
+    </a>
+    <nav class="nav-links">
+      <a href="{{ url_for('main.index') }}" class="nav-link">Landing Page</a>
+      <a href="{{ url_for('main.student_dashboard') }}" class="nav-link">Student Portal</a>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="nav-link">Admin Console</a>
+      <a href="{{ url_for('main.analytics') }}" class="nav-link">Analytics</a>
+      <a href="{{ url_for('main.reports') }}" class="nav-link">Reports</a>
+
+      <button type="button" class="theme-toggle-btn" title="Toggle Theme">🌙</button>
+
+      {% if current_user %}
+        <a href="{{ url_for('main.profile') }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 6px 14px;">Profile ({{ current_user.name }})</a>
+        <a href="{{ url_for('main.logout') }}" class="nav-link" style="font-size: 13px;">Sign Out</a>
+      {% else %}
+        <a href="{{ url_for('main.login') }}" class="btn-careerco-secondary" style="font-size: 13px; padding: 6px 14px;">Sign In</a>
+        <a href="{{ url_for('main.register') }}" class="btn-careerco-primary" style="font-size: 13px; padding: 6px 14px;">Register</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px;">
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="margin-bottom: 24px;">
+        {% for category, message in messages %}
+          <div style="background: var(--primary-light); border: 1px solid var(--primary); padding: 12px 18px; border-radius: 10px; color: var(--text-main); font-size: 14px; font-weight: 500; margin-bottom: 8px;">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Hero Section -->
+  <section class="careerco-card" style="margin-bottom: 32px; background: linear-gradient(135deg, var(--bg-card) 0%, var(--primary-light) 100%); border-color: rgba(34, 197, 94, 0.3); padding: 36px;">
+    <span class="brand-tag" style="color: var(--primary); font-weight: 700; text-transform: uppercase;">Campus Operational Gateway</span>
+    <h1 style="font-family: var(--font-display); font-size: 32px; margin: 6px 0 12px; color: var(--text-main);">
+      Autonomous Institutional Grievance &amp; Redressal Portal
+    </h1>
+    <p style="margin: 0; color: var(--text-muted); font-size: 16px; line-height: 1.6; max-width: 760px;">
+      Welcome to the central gateway for university students, department heads, and campus grievance officers. File issues with AI-assisted classification, track real-time resolution dockets, or conduct institutional oversight.
+    </p>
+  </section>
+
+  <!-- Quick Track Bar -->
+  <div class="careerco-card" style="margin-bottom: 36px; padding: 24px;">
+    <h2 style="font-size: 18px; margin: 0 0 6px; color: var(--text-main);">Quick Ticket Status Lookup</h2>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 16px;">Enter any tracking docket number to inspect real-time investigation progress and AI triage details.</p>
+    <form action="{{ url_for('main.track_complaint') }}" method="POST" style="display: flex; gap: 12px; max-width: 600px;">
+      <input type="text" name="ticket_id" placeholder="e.g. CMP-20260904-A91F02" required class="auth-input" style="flex: 1; font-family: var(--font-mono); background: var(--bg-input); border-color: var(--border-color); color: var(--text-main);">
+      <button type="submit" class="btn-careerco-primary" style="white-space: nowrap;">Track Docket &rarr;</button>
+    </form>
+  </div>
+
+  <!-- Gateway Cards Grid -->
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 40px;">
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">📝</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">File Grievance</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Submit a student complaint. The AI classifier maps it to the right department automatically.</p>
+      </div>
+      <a href="{{ url_for('main.student_dashboard') }}" class="btn-careerco-primary" style="justify-content: center;">Open Student Portal &rarr;</a>
+    </div>
+
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">👤</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">My Grievance History</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Track all your submitted dockets, receive status notifications, and download PDF audit receipts.</p>
+      </div>
+      {% if current_user %}
+        <a href="{{ url_for('main.profile') }}" class="btn-careerco-secondary" style="justify-content: center;">View My Dockets &rarr;</a>
+      {% else %}
+        <a href="{{ url_for('main.login') }}" class="btn-careerco-secondary" style="justify-content: center;">Log In / Register &rarr;</a>
+      {% endif %}
+    </div>
+
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">⚙️</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">Admin Control Center</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Campus officers can triage complaints, update progress statuses, and review high-risk hazards.</p>
+      </div>
+      <a href="{{ url_for('main.admin_dashboard') }}" class="btn-careerco-primary" style="justify-content: center;">Access Admin Console &rarr;</a>
+    </div>
+
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">📊</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">BI Analytics Suite</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Chart.js visualizations covering complaint volume, resolution metrics, and department loads.</p>
+      </div>
+      <a href="{{ url_for('main.analytics') }}" class="btn-careerco-secondary" style="justify-content: center;">View Charts &rarr;</a>
+    </div>
+
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">📄</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">Institutional Reports</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Generate and download certified PDF audit dockets and filterable CSV spreadsheets.</p>
+      </div>
+      <a href="{{ url_for('main.reports') }}" class="btn-careerco-secondary" style="justify-content: center;">View Reports &rarr;</a>
+    </div>
+
+    <div class="careerco-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="font-size: 30px; margin-bottom: 12px;">🛡️</div>
+        <h2 style="font-size: 18px; margin: 0 0 8px; color: var(--text-main);">Officer Gate</h2>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5;">Privileged authentication gate specifically for authorized campus grievance officers.</p>
+      </div>
+      <a href="{{ url_for('main.admin_login') }}" class="btn-careerco-secondary" style="justify-content: center;">Officer Sign In &rarr;</a>
+    </div>
+  </div>
+
+  <!-- Connected Departments Badge Row -->
+  <div class="careerco-card" style="padding: 24px;">
+    <h3 style="font-size: 14px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary); font-weight: 700;">Connected Campus Departments</h3>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      {% for d in departments %}
+        <span class="dept-pill" style="background: var(--bg-main); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 500; color: var(--text-main); display: inline-flex; align-items: center; gap: 8px;">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary);"></span>
+          {{ d }}
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+
+<footer style="background: var(--bg-card); border-top: 1px solid var(--border-color); padding: 24px; text-align: center; font-size: 13px; color: var(--text-muted);">
+  Smart Complaint Analyzer &mdash; Campus Grievance Redressal &amp; Analytics Platform.
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

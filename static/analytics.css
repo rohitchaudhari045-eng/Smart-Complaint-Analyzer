@@ -1,0 +1,55 @@
+/* ============================================================================
+   SMART COMPLAINT ANALYZER — ANALYTICS CSS
+   Chart panels, KPI Grid, Department Performance Table
+   ============================================================================ */
+
+.analytics-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 18px; margin-bottom: 28px; }
+
+.chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.chart-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.chart-panel {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.chart-panel-header {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.chart-panel-title { font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; gap: 8px; }
+.chart-panel-title .dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-gold { background: var(--gold); }
+.dot-blue { background: #3B82F6; }
+.dot-green { background: #10B981; }
+.dot-red { background: #EF4444; }
+.dot-purple { background: #8B5CF6; }
+.dot-amber { background: #F59E0B; }
+.chart-body { padding: 18px; }
+.chart-body canvas { max-height: 280px; }
+
+/* Filter Bar */
+.analytics-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+.analytics-filter .form-control { height: 40px; font-size: 0.85rem; min-width: 140px; }
+
+/* Leaderboard */
+.leaderboard-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.leaderboard-table th { padding: 10px 14px; text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.leaderboard-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.leaderboard-table tr:last-child td { border-bottom: none; }
+.leaderboard-table tr:hover td { background: var(--bg-2); }
+.rate-bar-wrap { width: 100px; }
+.rate-bar { height: 6px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
+.rate-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-dark)); border-radius: 4px; }
+
+/* Period Selector Pill */
+.period-pills { display: flex; gap: 4px; }
+.period-pill {
+  padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  cursor: pointer; color: var(--text-muted); background: var(--bg-2);
+  border: 1px solid var(--border); transition: var(--transition);
+}
+.period-pill.active { background: var(--gold); color: var(--black); border-color: var(--gold); }
+.period-pill:hover:not(.active) { border-color: var(--gold); color: var(--text); }
+
+@media (max-width: 900px) {
+  .chart-grid { grid-template-columns: 1fr; }
+}
